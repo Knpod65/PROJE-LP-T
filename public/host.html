@@ -432,7 +432,7 @@
         const widthPct = Math.round((count / max) * 100);
         const isCorrect = revealMode && hasCorrect && i === results.correctIndex;
         const img = (results.optionImages && results.optionImages[i])
-          ? `<img class="opt-thumb" src="${escapeAttr(results.optionImages[i])}" alt="" />`
+          ? `<img class="opt-thumb" src="${escapeAttr(results.optionImages[i])}" alt="" onerror="this.style.display='none'" />`
           : '';
         html += `
           <div class="bar-row ${isCorrect ? 'correct-row' : ''}" style="${isCorrect ? 'border-radius:8px; padding:6px;' : ''}">

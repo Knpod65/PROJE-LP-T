@@ -214,7 +214,7 @@
     let html = `<div class="question">${escapeHtml(q.text)}</div>`;
     q.options.forEach((opt, i) => {
       const img = (q.optionImages && q.optionImages[i])
-        ? `<img src="${q.optionImages[i].replace(/"/g, '&quot;')}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:10px;" />`
+        ? `<img src="${q.optionImages[i].replace(/"/g, '&quot;')}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:10px;" onerror="this.style.display='none'" />`
         : '';
       html += `<button class="option-btn" data-idx="${i}" style="display:flex;align-items:center;">${img}<span>${escapeHtml(opt)}</span></button>`;
     });

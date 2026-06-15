@@ -13,7 +13,11 @@ const EVENT_PIN = String(process.env.PIN || Math.floor(1000 + Math.random() * 90
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  // Cap incoming socket payloads (default is 1MB). Answers/questions are tiny,
+  // so 10KB gives generous headroom while blocking oversized/abusive payloads.
+  maxHttpBufferSize: 10 * 1024,
+});
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -24,6 +28,10 @@ app.get('/join', (req, res) => res.sendFile(path.join(__dirname, 'public', 'join
 // ---- helpers -------------------------------------------------------------
 
 function getLocalIp() {
+  // Allow overriding on machines with multiple network adapters (Wi-Fi,
+  // Ethernet, VPN, etc.) where auto-detection might pick the wrong one.
+  if (process.env.HOST_IP) return process.env.HOST_IP;
+
   const ifaces = os.networkInterfaces();
   for (const name of Object.keys(ifaces)) {
     for (const iface of ifaces[name]) {
@@ -63,6 +71,40 @@ let currentQuestion = null; // { id, type: 'mc' | 'open', text, options: [] }
 const responses = new Map(); // socketId -> answer
 const participantSockets = new Set();
 const participantNames = new Map(); // socketId -> name
+
+// Basic per-socket rate limiting (timestamps of last accepted event)
+const lastAnswerAt = new Map(); // socketId -> ms timestamp
+const lastHelloAt = new Map(); // socketId -> ms timestamp
+const ANSWER_MIN_INTERVAL_MS = 150;
+const HELLO_MIN_INTERVAL_MS = 300;
+
+// ---- results broadcast throttling ------------------------------------------
+// With ~300 participants answering in a burst, emitting + re-rendering the
+// full results panel on every single answer is O(n^2) on the host page.
+// Coalesce bursts into at most one broadcast per RESULTS_BROADCAST_MS.
+const RESULTS_BROADCAST_MS = 200;
+let resultsBroadcastTimer = null;
+let resultsDirty = false;
+
+function scheduleResultsBroadcast() {
+  resultsDirty = true;
+  if (resultsBroadcastTimer) return;
+  resultsBroadcastTimer = setTimeout(() => {
+    resultsBroadcastTimer = null;
+    if (resultsDirty) {
+      resultsDirty = false;
+      io.to('hosts').emit('results:update', buildResults());
+    }
+  }, RESULTS_BROADCAST_MS);
+}
+
+function clearResultsBroadcast() {
+  if (resultsBroadcastTimer) {
+    clearTimeout(resultsBroadcastTimer);
+    resultsBroadcastTimer = null;
+  }
+  resultsDirty = false;
+}
 
 function buildResults() {
   if (!currentQuestion) return { type: null, total: 0 };
@@ -123,6 +165,11 @@ io.on('connection', (socket) => {
   });
 
   socket.on('participant:hello', (data) => {
+    const now = Date.now();
+    const lastHello = lastHelloAt.get(socket.id) || 0;
+    if (now - lastHello < HELLO_MIN_INTERVAL_MS) return; // basic rate limit
+    lastHelloAt.set(socket.id, now);
+
     const pin = data && data.pin;
     const name = data && data.name;
 
@@ -166,6 +213,7 @@ io.on('connection', (socket) => {
       locked: true, // host must unlock before participants can submit answers
     };
     responses.clear();
+    clearResultsBroadcast();
 
     io.to('participants').emit('question:new', stripAnswer(currentQuestion));
     io.to('hosts').emit('question:new', currentQuestion);
@@ -189,6 +237,7 @@ io.on('connection', (socket) => {
   socket.on('host:end', () => {
     currentQuestion = null;
     responses.clear();
+    clearResultsBroadcast();
     io.emit('question:new', null);
     io.to('hosts').emit('results:update', buildResults());
   });
@@ -196,11 +245,18 @@ io.on('connection', (socket) => {
   socket.on('host:reset_results', () => {
     if (!currentQuestion) return;
     responses.clear();
+    clearResultsBroadcast();
     io.to('hosts').emit('results:update', buildResults());
   });
 
   socket.on('participant:answer', (answer) => {
     if (!currentQuestion || currentQuestion.locked) return;
+
+    const now = Date.now();
+    const lastAnswer = lastAnswerAt.get(socket.id) || 0;
+    if (now - lastAnswer < ANSWER_MIN_INTERVAL_MS) return; // basic rate limit
+    lastAnswerAt.set(socket.id, now);
+
     if (currentQuestion.type === 'mc') {
       const idx = Number(answer);
       if (!Number.isInteger(idx) || idx < 0 || idx >= currentQuestion.options.length) return;
@@ -210,17 +266,19 @@ io.on('connection', (socket) => {
       if (!text) return;
       responses.set(socket.id, text);
     }
-    io.to('hosts').emit('results:update', buildResults());
+    scheduleResultsBroadcast();
     socket.emit('answer:ack');
   });
 
   socket.on('disconnect', () => {
+    lastAnswerAt.delete(socket.id);
+    lastHelloAt.delete(socket.id);
     if (participantSockets.has(socket.id)) {
       participantSockets.delete(socket.id);
       participantNames.delete(socket.id);
       const hadResponse = responses.delete(socket.id);
       io.to('hosts').emit('participants:count', participantSockets.size);
-      if (hadResponse) io.to('hosts').emit('results:update', buildResults());
+      if (hadResponse) scheduleResultsBroadcast();
     }
   });
 });
