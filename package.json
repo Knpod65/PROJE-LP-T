@@ -1,0 +1,14 @@
+{
+  "name": "live-poll-offline",
+  "version": "1.0.0",
+  "description": "Offline live poll app (like Menti/Slido) - runs on local network, no internet required",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5",
+    "qrcode": "^1.5.3"
+  }
+}

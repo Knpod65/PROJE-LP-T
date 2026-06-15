@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live Poll - เข้าร่วม</title>
+<style>
+  :root {
+    --primary: #6d28d9;
+    --primary-light: #ede9fe;
+    --bg: #f5f3ff;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --green: #16a34a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Leelawadee UI', 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    text-align: center;
+  }
+  h1 { font-size: 18px; color: var(--primary); margin: 0 0 16px; }
+  .question { font-size: 19px; font-weight: 700; margin-bottom: 20px; line-height: 1.4; }
+  .option-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    font-size: 16px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .option-btn:active, .option-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+  .option-btn:disabled { opacity: 0.6; cursor: default; }
+
+  textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    margin-bottom: 12px;
+    resize: vertical;
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:disabled { opacity: 0.5; }
+
+  .waiting {
+    color: var(--muted);
+    padding: 30px 10px;
+  }
+  .waiting .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    background: var(--primary);
+    border-radius: 50%;
+    margin: 0 3px;
+    animation: bounce 1.4s infinite ease-in-out;
+  }
+  .waiting .dot:nth-child(2) { animation-delay: 0.2s; }
+  .waiting .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+  .submitted {
+    color: var(--green);
+    padding: 30px 10px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .pin-input {
+    width: 100%;
+    padding: 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 28px;
+    font-family: inherit;
+    letter-spacing: 8px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .error-text {
+    color: #dc2626;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>📊 Live Poll</h1>
+    <div id="content">
+      <div class="waiting">
+        กำลังเชื่อมต่อ...
+        <div style="margin-top:10px;"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>
+    </div>
+  </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+  const content = document.getElementById('content');
+  let answered = false;
+
+  socket.on('connect', () => {
+    const savedPin = localStorage.getItem('livepoll_pin');
+    if (savedPin) {
+      socket.emit('participant:hello', { pin: savedPin });
+    } else {
+      renderPinEntry();
+    }
+  });
+
+  socket.on('join:denied', () => {
+    localStorage.removeItem('livepoll_pin');
+    renderPinEntry('PIN ไม่ถูกต้อง กรุณาลองใหม่');
+  });
+
+  socket.on('join:ok', () => {
+    // joined successfully; question:new will follow with current state
+  });
+
+  socket.on('question:new', (q) => {
+    answered = false;
+    if (!q) {
+      renderWaiting();
+    } else if (q.locked) {
+      renderLocked(q);
+    } else if (q.type === 'mc') {
+      renderMc(q);
+    } else {
+      renderOpen(q);
+    }
+  });
+
+  socket.on('answer:ack', () => {
+    renderSubmitted();
+  });
+
+  function renderPinEntry(errorMsg) {
+    content.innerHTML = `
+      <div class="question">กรอก PIN เข้าร่วม</div>
+      ${errorMsg ? `<div class="error-text">${escapeHtml(errorMsg)}</div>` : ''}
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" class="pin-input" id="pinInput" placeholder="••••" autofocus />
+      <button class="btn" id="pinSubmitBtn">เข้าร่วม</button>
+    `;
+    const pinInput = document.getElementById('pinInput');
+    const submit = () => {
+      const pin = pinInput.value.trim();
+      if (!pin) return;
+      localStorage.setItem('livepoll_pin', pin);
+      socket.emit('participant:hello', { pin });
+    };
+    document.getElementById('pinSubmitBtn').onclick = submit;
+    pinInput.onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+    pinInput.focus();
+  }
+
+  function renderWaiting() {
+    content.innerHTML = `
+      <div class="waiting">
+        รอผู้ดำเนินรายการเริ่มคำถาม...
+        <div style="margin-top:10px;"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>`;
+  }
+
+  function renderLocked(q) {
+    content.innerHTML = `
+      <div class="question">${escapeHtml(q.text)}</div>
+      <div class="waiting">
+        รอผู้ดำเนินรายการเปิดให้ตอบ...
+        <div style="margin-top:10px;"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      </div>`;
+  }
+
+  function renderMc(q) {
+    let html = `<div class="question">${escapeHtml(q.text)}</div>`;
+    q.options.forEach((opt, i) => {
+      const img = (q.optionImages && q.optionImages[i])
+        ? `<img src="${q.optionImages[i].replace(/"/g, '&quot;')}" alt="" style="width:48px;height:48px;border-radius:8px;object-fit:cover;vertical-align:middle;margin-right:10px;" />`
+        : '';
+      html += `<button class="option-btn" data-idx="${i}" style="display:flex;align-items:center;">${img}<span>${escapeHtml(opt)}</span></button>`;
+    });
+    content.innerHTML = html;
+
+    content.querySelectorAll('.option-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+        content.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+        btn.classList.add('selected');
+        socket.emit('participant:answer', Number(btn.dataset.idx));
+      };
+    });
+  }
+
+  function renderOpen(q) {
+    content.innerHTML = `
+      <div class="question">${escapeHtml(q.text)}</div>
+      <textarea id="answerText" rows="3" placeholder="พิมพ์คำตอบของคุณ..." maxlength="200"></textarea>
+      <button class="btn" id="submitBtn">ส่งคำตอบ</button>
+    `;
+    document.getElementById('submitBtn').onclick = () => {
+      if (answered) return;
+      const text = document.getElementById('answerText').value.trim();
+      if (!text) return;
+      answered = true;
+      document.getElementById('submitBtn').disabled = true;
+      document.getElementById('answerText').disabled = true;
+      socket.emit('participant:answer', text);
+    };
+  }
+
+  function renderSubmitted() {
+    content.innerHTML = `<div class="submitted">✅ ส่งคำตอบแล้ว ขอบคุณ!<br><span style="font-size:14px;color:var(--muted);font-weight:400;">รอคำถามถัดไป...</span></div>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
