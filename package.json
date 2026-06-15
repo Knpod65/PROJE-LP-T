@@ -1,18 +1,21 @@
 {
   "name": "live-poll-offline",
   "version": "1.0.0",
-  "description": "Offline live poll app (like Menti/Slido) - runs on local network, no internet required",
+  "private": true,
+  "description": "Temporary online/offline live poll for 300+ participants with real-time results and CSV/JSON export",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "loadtest": "node test/loadtest.js"
+    "check": "node --check server.js && node --check test/functional.mjs && node --check test/loadtest.mjs",
+    "test:functional": "node test/functional.mjs",
+    "test:load": "node test/loadtest.mjs"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "express": "^4.19.2",
-    "socket.io": "^4.7.5",
-    "qrcode": "^1.5.3"
-  },
-  "devDependencies": {
-    "socket.io-client": "^4.7.5"
+    "qrcode": "^1.5.3",
+    "socket.io": "^4.7.5"
   }
 }

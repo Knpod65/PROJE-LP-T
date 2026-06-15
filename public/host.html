@@ -3,478 +3,472 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Live Poll - Host</title>
+<title>Live Poll — Host</title>
 <style>
   :root {
-    --primary: #6d28d9;
-    --primary-light: #ede9fe;
-    --bg: #f5f3ff;
-    --card: #ffffff;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --green: #16a34a;
+    --primary:#6d28d9; --primary-2:#8b5cf6; --soft:#f1edff; --bg:#f7f7fb;
+    --card:#fff; --text:#1f2937; --muted:#667085; --border:#e4e7ec;
+    --green:#15803d; --amber:#b45309; --red:#b42318; --shadow:0 12px 40px rgba(31,41,55,.08);
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: 'Leelawadee UI', 'Segoe UI', Tahoma, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-  }
-  header {
-    background: var(--primary);
-    color: white;
-    padding: 16px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  header h1 { margin: 0; font-size: 20px; }
-  .badge {
-    background: rgba(255,255,255,0.15);
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .layout {
-    display: grid;
-    grid-template-columns: 320px 1fr;
-    gap: 20px;
-    padding: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-  @media (max-width: 900px) {
-    .layout { grid-template-columns: 1fr; }
-  }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px;
-    margin-bottom: 16px;
-  }
-  .card h2 {
-    margin: 0 0 12px;
-    font-size: 16px;
-    color: var(--primary);
-  }
-  #qrImg {
-    width: 100%;
-    max-width: 240px;
-    display: block;
-    margin: 0 auto 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-  }
-  .url-box {
-    background: var(--primary-light);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 13px;
-    word-break: break-all;
-    text-align: center;
-    color: var(--primary);
-  }
-  label { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
-  input[type=text], textarea {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 14px;
-    font-family: inherit;
-    margin-bottom: 10px;
-  }
-  .type-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
-  .type-toggle button {
-    flex: 1;
-    padding: 10px;
-    border: 1px solid var(--border);
-    background: white;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 14px;
-    font-family: inherit;
-  }
-  .type-toggle button.active {
-    background: var(--primary);
-    color: white;
-    border-color: var(--primary);
-  }
-  .option-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; flex-wrap: wrap; }
-  .option-row input[type=text] { margin-bottom: 0; }
-  .option-row .opt-text { flex: 1 1 120px; }
-  .option-row .opt-img { flex: 1 1 110px; font-size: 12px; color: var(--muted); }
-  .option-row input[type=radio] { width: 18px; height: 18px; flex-shrink: 0; cursor: pointer; }
-  .option-row button {
-    border: none; background: #fee2e2; color: #dc2626; border-radius: 6px;
-    width: 34px; height: 38px; cursor: pointer; font-size: 16px; flex-shrink: 0;
-  }
-  .option-hint { font-size: 11px; color: var(--muted); margin: -4px 0 8px; }
-  .reveal-row { display:flex; align-items:center; justify-content:flex-end; margin-bottom: 10px; }
-  .correct-row { background: #ecfdf5; border: 1px solid #16a34a; }
-  .correct-row .bar-fill { background: var(--green) !important; }
-  .opt-thumb { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; vertical-align: middle; margin-right: 6px; }
-  .btn {
-    padding: 11px 18px;
-    border: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-  }
-  .btn-primary { background: var(--primary); color: white; }
-  .btn-secondary { background: var(--primary-light); color: var(--primary); }
-  .btn-danger { background: #fee2e2; color: #dc2626; }
-  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-  .btn-add { background: var(--primary-light); color: var(--primary); border: 1px dashed var(--primary); width: 100%; padding: 8px; border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 13px; }
-
-  .current-q { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
-  .bar-row { margin-bottom: 14px; }
-  .bar-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
-  .bar-track { background: var(--primary-light); border-radius: 999px; height: 14px; overflow: hidden; }
-  .bar-fill { background: var(--primary); height: 100%; border-radius: 999px; transition: width 0.4s ease; }
-
-  .cloud { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 16px 0; min-height: 80px; }
-  .cloud span { font-weight: 700; color: var(--primary); line-height: 1; }
-
-  .response-list { max-height: 220px; overflow-y: auto; border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
-  .response-list div { padding: 6px 8px; font-size: 14px; border-bottom: 1px solid var(--border); }
-  .response-list div:last-child { border-bottom: none; }
-
-  .empty-state { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 14px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Leelawadee UI","Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  button,input,textarea,select { font:inherit; }
+  button { cursor:pointer; }
+  header { position:sticky; top:0; z-index:20; background:linear-gradient(120deg,var(--primary),var(--primary-2)); color:#fff; padding:14px 22px; box-shadow:0 4px 18px rgba(109,40,217,.2); }
+  .header-inner { max-width:1320px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:21px; }
+  .subtitle { opacity:.82; font-size:12px; margin-top:2px; }
+  .header-stats { display:flex; gap:8px; flex-wrap:wrap; }
+  .pill { border-radius:999px; padding:7px 11px; background:rgba(255,255,255,.16); font-size:13px; backdrop-filter:blur(6px); }
+  .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#fbbf24; margin-right:6px; }
+  .status-dot.online { background:#86efac; }
+  .layout { max-width:1320px; margin:0 auto; padding:20px; display:grid; grid-template-columns:360px minmax(0,1fr); gap:20px; }
+  @media (max-width:960px) { .layout { grid-template-columns:1fr; padding:12px; } header { position:static; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .card h2 { margin:0 0 13px; font-size:16px; color:var(--primary); }
+  .muted { color:var(--muted); font-size:12px; line-height:1.55; }
+  #qrImg { display:block; width:min(250px,100%); margin:0 auto 10px; border-radius:12px; border:1px solid var(--border); }
+  .code-box { background:var(--soft); color:var(--primary); padding:10px; border-radius:10px; text-align:center; overflow-wrap:anywhere; font-size:13px; }
+  .pin-box { margin-top:8px; font-size:24px; font-weight:800; letter-spacing:6px; }
+  .metrics { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; margin-top:12px; }
+  .metric { border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
+  .metric strong { display:block; font-size:23px; color:var(--primary); }
+  .metric span { font-size:11px; color:var(--muted); }
+  label { display:block; color:var(--muted); font-size:12px; font-weight:700; margin:10px 0 5px; }
+  input[type=text],input[type=password],textarea,select { width:100%; border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:#fff; outline:none; }
+  input:focus,textarea:focus,select:focus { border-color:var(--primary-2); box-shadow:0 0 0 3px rgba(139,92,246,.12); }
+  textarea { resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { min-width:0; }
+  .type-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:11px 0; }
+  .type-tabs button { border:1px solid var(--border); background:#fff; border-radius:10px; padding:10px; }
+  .type-tabs button.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .option-row { display:grid; grid-template-columns:22px minmax(100px,1fr) minmax(90px,.7fr) 34px; gap:6px; align-items:center; margin-bottom:7px; }
+  .option-row input { margin:0; }
+  .option-row .delete { width:34px; height:40px; border:0; background:#fee4e2; color:var(--red); border-radius:8px; font-size:18px; }
+  @media (max-width:520px) { .option-row { grid-template-columns:22px 1fr 34px; } .option-row .image-input { grid-column:2/3; } }
+  .btn { border:0; border-radius:10px; padding:10px 14px; font-weight:700; }
+  .btn-primary { color:#fff; background:var(--primary); }
+  .btn-soft { color:var(--primary); background:var(--soft); }
+  .btn-danger { color:var(--red); background:#fee4e2; }
+  .btn-green { color:#fff; background:var(--green); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-grid { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .add-btn { width:100%; border:1px dashed var(--primary-2); background:#faf8ff; color:var(--primary); border-radius:10px; padding:8px; }
+  .control-strip { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px; }
+  .question-title { font-size:22px; font-weight:800; line-height:1.4; margin-bottom:8px; }
+  .notice { display:inline-block; padding:7px 10px; border-radius:9px; font-size:12px; margin-bottom:12px; }
+  .notice.locked { color:#92400e; background:#fef3c7; }
+  .notice.open { color:#166534; background:#dcfce7; }
+  .bar-row { margin:14px 0; }
+  .bar-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:5px; }
+  .bar-label > span:first-child { display:flex; align-items:center; min-width:0; }
+  .bar-track { height:17px; border-radius:999px; overflow:hidden; background:var(--soft); }
+  .bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--primary),var(--primary-2)); transition:width .25s ease; }
+  .bar-row.correct { padding:9px; border:2px solid #22c55e; border-radius:12px; background:#f0fdf4; }
+  .bar-row.correct .bar-fill { background:#22c55e; }
+  .thumb { width:48px; height:48px; border-radius:9px; object-fit:cover; margin-right:9px; border:1px solid var(--border); flex:none; }
+  .cloud { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; min-height:160px; padding:16px; }
+  .cloud span { color:var(--primary); font-weight:800; line-height:1; }
+  .response-list { border-top:1px solid var(--border); max-height:330px; overflow:auto; }
+  .response-item { padding:9px 4px; border-bottom:1px solid var(--border); }
+  .empty { color:var(--muted); text-align:center; padding:60px 20px; }
+  .small-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .small-actions .btn { padding:8px 10px; font-size:12px; }
+  .gate { position:fixed; inset:0; z-index:100; background:linear-gradient(135deg,#ede9fe,#fafafa); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .gate-card { width:min(430px,100%); background:#fff; border-radius:20px; padding:26px; box-shadow:0 25px 80px rgba(31,41,55,.2); }
+  .gate-card h2 { margin:0 0 7px; color:var(--primary); }
+  .gate-card p { color:var(--muted); font-size:13px; }
+  .gate-error { color:var(--red); font-size:13px; min-height:20px; margin:7px 0; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
-
-<header>
-  <h1>📊 Live Poll (Offline)</h1>
-  <div class="badge">👥 ผู้เข้าร่วม: <span id="participantCount">0</span> คน</div>
-</header>
-
-<div class="layout">
-  <!-- LEFT COLUMN -->
-  <div>
-    <div class="card">
-      <h2>QR Code สำหรับผู้เข้าร่วม</h2>
-      <img id="qrImg" alt="QR Code" />
-      <div class="url-box" id="joinUrl">กำลังโหลด...</div>
-      <div class="url-box" id="pinBox" style="margin-top:8px; font-size:20px; font-weight:700; letter-spacing:4px;">PIN: ----</div>
-      <p style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center;">
-        ให้ผู้เข้าร่วม scan QR นี้ หรือเปิดลิงก์ด้านบนผ่าน WiFi เดียวกัน แล้วกรอก PIN เพื่อเข้าร่วม
-      </p>
-    </div>
-
-    <div class="card">
-      <h2>สร้างคำถามใหม่</h2>
-
-      <label>โหลดคำถามจากชุดที่เตรียมไว้ (Preset)</label>
-      <div style="display:flex; gap:8px; margin-bottom:14px;">
-        <select id="presetSelect" style="flex:1; padding:10px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13px;">
-          <option value="">-- เลือกคำถาม --</option>
-        </select>
-        <button class="btn btn-secondary" id="loadPresetBtn" style="white-space:nowrap;">โหลด</button>
-      </div>
-
-      <div class="type-toggle">
-        <button id="typeMcBtn" class="active">☑️ ตัวเลือก (Multiple choice)</button>
-        <button id="typeOpenBtn">💬 คำตอบเปิด (Word cloud)</button>
-      </div>
-
-      <label>คำถาม</label>
-      <textarea id="questionText" rows="2" placeholder="พิมพ์คำถามของคุณ..."></textarea>
-
-      <div id="optionsWrap">
-        <label>ตัวเลือก</label>
-        <div class="option-hint">ทำเครื่องหมาย ✅ ด้านซ้ายเพื่อระบุคำตอบที่ถูก (ไม่บังคับ) — ช่องขวาใส่ URL รูปภาพได้ เช่น /images/staff-baibua.jpg</div>
-        <div id="optionsList"></div>
-        <div class="btn-add" id="addOptionBtn">+ เพิ่มตัวเลือก</div>
-      </div>
-
-      <div class="btn-row">
-        <button class="btn btn-primary" id="sendBtn">🚀 ส่งคำถาม</button>
-        <button class="btn btn-secondary" id="resetBtn">🔄 ล้างผลคำตอบ</button>
-        <button class="btn btn-danger" id="endBtn">⏹ ปิดคำถาม</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- RIGHT COLUMN -->
-  <div>
-    <div class="card">
-      <h2>ผลลัพธ์แบบเรียลไทม์</h2>
-      <div class="reveal-row" style="justify-content:space-between;">
-        <button class="btn btn-primary" id="lockToggleBtn" style="display:none;"></button>
-        <button class="btn btn-secondary" id="revealBtn" style="display:none;">✅ เฉลยคำตอบที่ถูก</button>
-      </div>
-      <div id="resultsArea">
-        <div class="empty-state">ยังไม่มีคำถามที่เปิดอยู่ — สร้างคำถามด้านซ้ายแล้วกด "ส่งคำถาม"</div>
-      </div>
-    </div>
+<div class="gate" id="hostGate">
+  <div class="gate-card">
+    <h2>🎛 เข้าสู่หน้าควบคุม Host</h2>
+    <p>กรอก Host key ที่แสดงในหน้าต่าง Terminal ตอนเปิดเซิร์ฟเวอร์ เพื่อป้องกันคนอื่นควบคุมคำถามจากอินเทอร์เน็ต</p>
+    <label for="hostKeyInput">Host key</label>
+    <input id="hostKeyInput" type="password" autocomplete="current-password" placeholder="เช่น a1b2c3d4" />
+    <div class="gate-error" id="gateError"></div>
+    <button class="btn btn-primary" id="hostLoginBtn" style="width:100%">เข้าสู่หน้าควบคุม</button>
   </div>
 </div>
 
+<header>
+  <div class="header-inner">
+    <div>
+      <h1 id="eventTitle">📊 Live Poll</h1>
+      <div class="subtitle">กิจกรรมสดชั่วคราว • บันทึกและ Export คำตอบได้</div>
+    </div>
+    <div class="header-stats">
+      <div class="pill"><span class="status-dot" id="statusDot"></span><span id="connectionText">ยังไม่เชื่อมต่อ</span></div>
+      <div class="pill">🟢 ออนไลน์ <strong id="activeCount">0</strong></div>
+      <div class="pill">👥 เคยเข้าร่วม <strong id="joinedCount">0</strong></div>
+      <div class="pill">❓ คำถาม <strong id="questionCount">0</strong></div>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <section>
+    <div class="card">
+      <h2>QR และรหัสเข้าร่วม</h2>
+      <img id="qrImg" alt="QR Code" />
+      <div class="code-box" id="joinUrl">กรอก Host key เพื่อโหลดลิงก์</div>
+      <div class="code-box pin-box" id="pinBox">PIN: ----</div>
+      <div class="metrics">
+        <div class="metric"><strong id="sideActive">0</strong><span>ออนไลน์ตอนนี้</span></div>
+        <div class="metric"><strong id="sideAnswered">0</strong><span>ตอบข้อปัจจุบัน</span></div>
+      </div>
+      <p class="muted">ออนไลน์: ตั้งค่า <code>PUBLIC_URL</code> เป็น URL ที่ deploy แล้ว QR จะชี้ไปยัง URL นั้นอัตโนมัติ</p>
+    </div>
+
+    <div class="card">
+      <h2>สร้างคำถาม</h2>
+      <label>คำถามที่เตรียมไว้</label>
+      <div class="row">
+        <select id="presetSelect"><option value="">— เลือก Preset —</option></select>
+        <button class="btn btn-soft" id="loadPresetBtn">โหลด</button>
+      </div>
+
+      <div class="type-tabs">
+        <button id="typeMcBtn" class="active">☑️ ตัวเลือก</button>
+        <button id="typeOpenBtn">💬 คำตอบเปิด</button>
+      </div>
+
+      <label for="questionText">คำถาม</label>
+      <textarea id="questionText" rows="3" maxlength="500" placeholder="พิมพ์คำถาม..."></textarea>
+
+      <div id="optionsWrap">
+        <label>ตัวเลือก — เลือกวงกลมด้านซ้ายเพื่อกำหนดเฉลย</label>
+        <div id="optionsList"></div>
+        <button class="add-btn" id="addOptionBtn">＋ เพิ่มตัวเลือก</button>
+      </div>
+
+      <div class="btn-grid">
+        <button class="btn btn-primary" id="sendBtn">🚀 ส่งคำถามใหม่</button>
+        <button class="btn btn-soft" id="resetBtn">↻ เริ่มรับคำตอบข้อนี้ใหม่</button>
+        <button class="btn btn-danger" id="endBtn">■ จบคำถาม</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ข้อมูลหลังงาน</h2>
+      <div class="small-actions">
+        <button class="btn btn-soft" id="exportCsvBtn">⬇ Export CSV</button>
+        <button class="btn btn-soft" id="exportJsonBtn">⬇ Export JSON</button>
+        <button class="btn btn-danger" id="clearEventBtn">ล้างข้อมูลกิจกรรม</button>
+      </div>
+      <p class="muted" id="persistenceNote">ระบบบันทึกข้อมูลลงไฟล์ในเครื่องแบบชั่วคราว ควร Export ก่อนปิดบริการออนไลน์</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div class="control-strip">
+        <div>
+          <h2 style="margin-bottom:3px">ผลลัพธ์สด</h2>
+          <span class="muted" id="resultMeta">ยังไม่มีคำถาม</span>
+        </div>
+        <div class="small-actions">
+          <button class="btn btn-green hidden" id="lockToggleBtn">เปิดให้ตอบ</button>
+          <button class="btn btn-soft hidden" id="revealBtn">✅ เฉลย</button>
+        </div>
+      </div>
+      <div id="resultsArea"><div class="empty">สร้างหรือโหลดคำถาม แล้วกด “ส่งคำถามใหม่”</div></div>
+    </div>
+  </section>
+</main>
+
 <script src="/socket.io/socket.io.js"></script>
 <script>
-  const socket = io();
+(() => {
+  const $ = id => document.getElementById(id);
+  const socket = io({ autoConnect:false, transports:['websocket','polling'] });
+  let hostKey = '';
   let currentType = 'mc';
   let currentQuestion = null;
-
-  // ---- QR code -------------------------------------------------------------
-  fetch('/api/qr').then(r => r.json()).then(data => {
-    document.getElementById('qrImg').src = data.dataUrl;
-    document.getElementById('joinUrl').textContent = data.url;
-    document.getElementById('pinBox').textContent = 'PIN: ' + data.pin;
-  });
-
-  // ---- type toggle -----------------------------------------------------------
-  const typeMcBtn = document.getElementById('typeMcBtn');
-  const typeOpenBtn = document.getElementById('typeOpenBtn');
-  const optionsWrap = document.getElementById('optionsWrap');
-  const optionsList = document.getElementById('optionsList');
-
-  function setType(type) {
-    currentType = type;
-    typeMcBtn.classList.toggle('active', type === 'mc');
-    typeOpenBtn.classList.toggle('active', type === 'open');
-    optionsWrap.style.display = type === 'mc' ? 'block' : 'none';
-  }
-  typeMcBtn.onclick = () => setType('mc');
-  typeOpenBtn.onclick = () => setType('open');
-
-  function addOptionRow(value = '', imgUrl = '', isCorrect = false) {
-    const row = document.createElement('div');
-    row.className = 'option-row';
-    row.innerHTML = `
-      <input type="radio" name="correctOpt" title="คำตอบที่ถูกต้อง" ${isCorrect ? 'checked' : ''} />
-      <input type="text" class="opt-text" placeholder="ตัวเลือก" value="${escapeAttr(value)}" />
-      <input type="text" class="opt-img" placeholder="URL รูปภาพ (ถ้ามี)" value="${escapeAttr(imgUrl)}" />
-      <button title="ลบ">×</button>`;
-    row.querySelector('button').onclick = () => {
-      if (optionsList.children.length > 2) row.remove();
-    };
-    optionsList.appendChild(row);
-  }
-
-  function escapeAttr(str) {
-    return String(str || '').replace(/"/g, '&quot;');
-  }
-
-  addOptionRow();
-  addOptionRow();
-
-  document.getElementById('addOptionBtn').onclick = () => {
-    if (optionsList.children.length < 8) addOptionRow();
-  };
-
-  // ---- presets --------------------------------------------------------------
-  let presets = [];
-  fetch('/api/presets').then(r => r.json()).then(data => {
-    presets = Array.isArray(data) ? data : [];
-    const sel = document.getElementById('presetSelect');
-    presets.forEach((p, i) => {
-      const opt = document.createElement('option');
-      opt.value = i;
-      const label = p.text.length > 60 ? p.text.slice(0, 60) + '…' : p.text;
-      opt.textContent = `${p.type === 'mc' ? '☑️' : '💬'} ${label}`;
-      sel.appendChild(opt);
-    });
-  }).catch(() => {});
-
-  document.getElementById('loadPresetBtn').onclick = () => {
-    const sel = document.getElementById('presetSelect');
-    const idx = sel.value;
-    if (idx === '') return;
-    const p = presets[Number(idx)];
-    if (!p) return;
-
-    document.getElementById('questionText').value = p.text || '';
-    setType(p.type === 'mc' ? 'mc' : 'open');
-
-    optionsList.innerHTML = '';
-    if (p.type === 'mc') {
-      const options = p.options || [];
-      const images = p.optionImages || [];
-      const correctIdx = (typeof p.correctIndex === 'number') ? p.correctIndex : -1;
-      options.forEach((opt, i) => addOptionRow(opt, images[i] || '', i === correctIdx));
-      while (optionsList.children.length < 2) addOptionRow();
-    } else {
-      addOptionRow();
-      addOptionRow();
-    }
-  };
-
-  // ---- send / end / reset -----------------------------------------------------
-  document.getElementById('sendBtn').onclick = () => {
-    const text = document.getElementById('questionText').value.trim();
-    if (!text) { alert('กรุณาพิมพ์คำถาม'); return; }
-
-    if (currentType === 'mc') {
-      const rows = [...optionsList.querySelectorAll('.option-row')];
-      const options = [];
-      const optionImages = [];
-      let correctIndex = null;
-
-      rows.forEach((row, i) => {
-        const text = row.querySelector('.opt-text').value.trim();
-        if (!text) return;
-        const idx = options.length;
-        options.push(text);
-        optionImages.push(row.querySelector('.opt-img').value.trim());
-        const radio = row.querySelector('input[type=radio]');
-        if (radio && radio.checked) correctIndex = idx;
-      });
-
-      if (options.length < 2) { alert('ต้องมีตัวเลือกอย่างน้อย 2 ข้อ'); return; }
-      socket.emit('host:question', { type: 'mc', text, options, optionImages, correctIndex });
-    } else {
-      socket.emit('host:question', { type: 'open', text });
-    }
-  };
-
-  document.getElementById('endBtn').onclick = () => socket.emit('host:end');
-  document.getElementById('resetBtn').onclick = () => {
-    if (confirm('ล้างผลคำตอบทั้งหมดของคำถามนี้?')) socket.emit('host:reset_results');
-  };
-
-  // ---- reveal answer ---------------------------------------------------------
-  let revealMode = false;
   let lastResults = null;
-  document.getElementById('revealBtn').onclick = () => {
-    revealMode = !revealMode;
-    document.getElementById('revealBtn').textContent = revealMode ? '🙈 ซ่อนเฉลย' : '✅ เฉลยคำตอบที่ถูก';
-    renderResults(lastResults);
-  };
+  let presets = [];
+  let revealMode = false;
 
-  // ---- lock / unlock answers --------------------------------------------------
-  document.getElementById('lockToggleBtn').onclick = () => {
-    if (!currentQuestion) return;
-    socket.emit(currentQuestion.locked ? 'host:unlock' : 'host:lock');
-  };
-
-  function updateLockButton() {
-    const btn = document.getElementById('lockToggleBtn');
-    if (!currentQuestion) {
-      btn.style.display = 'none';
-      return;
-    }
-    btn.style.display = 'inline-block';
-    if (currentQuestion.locked) {
-      btn.textContent = '🔓 เปิดให้ตอบ';
-      btn.className = 'btn btn-primary';
-    } else {
-      btn.textContent = '🔒 ปิดรับคำตอบ';
-      btn.className = 'btn btn-danger';
-    }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  }
+  function escapeAttr(value) { return escapeHtml(value); }
+  function imageTag(src, className='thumb') {
+    if (!src) return '';
+    return `<img class="${className}" src="${escapeAttr(src)}" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />`;
+  }
+  function showGate(message='') {
+    $('hostGate').classList.remove('hidden');
+    $('gateError').textContent = message;
+    $('hostKeyInput').value = hostKey || '';
+    setTimeout(() => $('hostKeyInput').focus(), 50);
+  }
+  function hideGate() { $('hostGate').classList.add('hidden'); }
+  function setConnection(online, text) {
+    $('statusDot').classList.toggle('online', online);
+    $('connectionText').textContent = text;
   }
 
-  // ---- socket events -------------------------------------------------------
-  socket.on('connect', () => socket.emit('host:hello'));
+  async function hostFetch(path) {
+    const response = await fetch(path, { headers:{ 'x-host-key':hostKey } });
+    if (response.status === 401) throw new Error('invalid_host_key');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response;
+  }
 
-  socket.on('state:init', (state) => {
-    document.getElementById('participantCount').textContent = state.participantCount;
-    currentQuestion = state.question;
-    lastResults = state.results;
-    updateLockButton();
-    renderResults(state.results);
+  async function loadHostResources() {
+    const configResponse = await hostFetch('/api/host/config');
+    const config = await configResponse.json();
+    $('eventTitle').textContent = `📊 ${config.eventTitle}`;
+    $('qrImg').src = config.dataUrl;
+    $('joinUrl').textContent = config.url;
+    $('pinBox').textContent = `PIN: ${config.pin}`;
+    $('persistenceNote').textContent = config.persistence
+      ? 'บันทึกคำถามและคำตอบลงไฟล์ในเครื่องอัตโนมัติ ควร Export CSV/JSON ก่อนยุติบริการออนไลน์'
+      : 'ปิดการบันทึกลงไฟล์อยู่ คำตอบจะอยู่ในหน่วยความจำจนกว่าเซิร์ฟเวอร์จะหยุด';
+
+    const presetResponse = await hostFetch('/api/presets');
+    presets = await presetResponse.json();
+    const select = $('presetSelect');
+    select.innerHTML = '<option value="">— เลือก Preset —</option>';
+    presets.forEach((preset, index) => {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = `${preset.type === 'mc' ? '☑️' : '💬'} ${preset.text.slice(0,65)}${preset.text.length > 65 ? '…' : ''}`;
+      select.appendChild(option);
+    });
+  }
+
+  function login() {
+    const value = $('hostKeyInput').value.trim();
+    if (!value) return $('gateError').textContent = 'กรุณากรอก Host key';
+    hostKey = value;
+    sessionStorage.setItem('livepoll_host_key', hostKey);
+    $('gateError').textContent = 'กำลังตรวจสอบ...';
+    if (!socket.connected) socket.connect();
+    else socket.emit('host:hello', { hostKey });
+  }
+
+  $('hostLoginBtn').onclick = login;
+  $('hostKeyInput').onkeydown = event => { if (event.key === 'Enter') login(); };
+
+  socket.on('connect', () => {
+    setConnection(false, 'กำลังยืนยัน Host');
+    socket.emit('host:hello', { hostKey });
   });
-
-  socket.on('participants:count', (count) => {
-    document.getElementById('participantCount').textContent = count;
+  socket.on('disconnect', () => setConnection(false, 'การเชื่อมต่อขาด — กำลังลองใหม่'));
+  socket.on('host:denied', () => {
+    sessionStorage.removeItem('livepoll_host_key');
+    setConnection(false, 'Host key ไม่ถูกต้อง');
+    showGate('Host key ไม่ถูกต้อง หรือหมดอายุจากการเปิดเซิร์ฟเวอร์ใหม่');
   });
-
-  socket.on('results:update', (results) => {
+  socket.on('host:ready', async state => {
+    try {
+      await loadHostResources();
+      hideGate();
+      setConnection(true, 'เชื่อมต่อแล้ว');
+      applyState(state);
+    } catch (error) {
+      showGate(error.message === 'invalid_host_key' ? 'Host key ไม่ถูกต้อง' : `โหลดข้อมูลไม่สำเร็จ: ${error.message}`);
+    }
+  });
+  socket.on('host:error', data => alert(`ส่งคำถามไม่สำเร็จ: ${data?.message || 'ข้อมูลไม่ถูกต้อง'}`));
+  socket.on('participants:count', counts => updateCounts(counts));
+  socket.on('question:new', question => {
+    currentQuestion = question;
+    if (question?.order) $('questionCount').textContent = question.order;
+    revealMode = false;
+    $('revealBtn').textContent = '✅ เฉลย';
+    updateControls();
+    renderResults(lastResults);
+  });
+  socket.on('results:update', results => {
     lastResults = results;
     renderResults(results);
   });
+  socket.on('event:cleared', state => applyState(state));
 
-  socket.on('question:new', (q) => {
-    currentQuestion = q;
-    revealMode = false;
-    document.getElementById('revealBtn').textContent = '✅ เฉลยคำตอบที่ถูก';
-    updateLockButton();
+  function applyState(state) {
+    currentQuestion = state.question;
+    lastResults = state.results;
+    $('questionCount').textContent = state.questionCount ?? 0;
+    updateCounts({ active:state.participantCount, joined:state.joinedCount });
+    updateControls();
     renderResults(lastResults);
-  });
+  }
+  function updateCounts(counts) {
+    const active = Number(counts?.active ?? counts ?? 0);
+    const joined = Number(counts?.joined ?? active);
+    $('activeCount').textContent = active;
+    $('sideActive').textContent = active;
+    $('joinedCount').textContent = joined;
+  }
 
-  // ---- rendering ------------------------------------------------------------
+  function setType(type) {
+    currentType = type;
+    $('typeMcBtn').classList.toggle('active', type === 'mc');
+    $('typeOpenBtn').classList.toggle('active', type === 'open');
+    $('optionsWrap').classList.toggle('hidden', type !== 'mc');
+  }
+  $('typeMcBtn').onclick = () => setType('mc');
+  $('typeOpenBtn').onclick = () => setType('open');
+
+  function addOptionRow(value='', image='', correct=false) {
+    const row = document.createElement('div');
+    row.className = 'option-row';
+    row.innerHTML = `
+      <input type="radio" name="correctOption" title="กำหนดเป็นคำตอบที่ถูก" ${correct ? 'checked' : ''} />
+      <input class="option-text" type="text" maxlength="140" placeholder="ข้อความตัวเลือก" value="${escapeAttr(value)}" />
+      <input class="image-input" type="text" maxlength="500" placeholder="URL รูป (ถ้ามี)" value="${escapeAttr(image)}" />
+      <button class="delete" title="ลบตัวเลือก">×</button>`;
+    row.querySelector('.delete').onclick = () => {
+      if ($('optionsList').children.length > 2) row.remove();
+    };
+    $('optionsList').appendChild(row);
+  }
+  $('addOptionBtn').onclick = () => { if ($('optionsList').children.length < 10) addOptionRow(); };
+  addOptionRow(); addOptionRow();
+
+  $('loadPresetBtn').onclick = () => {
+    const index = $('presetSelect').value;
+    if (index === '') return;
+    const preset = presets[Number(index)];
+    if (!preset) return;
+    $('questionText').value = preset.text || '';
+    setType(preset.type === 'open' ? 'open' : 'mc');
+    $('optionsList').innerHTML = '';
+    if (preset.type === 'mc') {
+      (preset.options || []).forEach((option, i) => addOptionRow(option, preset.optionImages?.[i] || '', preset.correctIndex === i));
+    }
+    while ($('optionsList').children.length < 2) addOptionRow();
+  };
+
+  $('sendBtn').onclick = () => {
+    const text = $('questionText').value.trim();
+    if (!text) return alert('กรุณาพิมพ์คำถาม');
+    if (currentType === 'open') return socket.emit('host:question', { type:'open', text });
+
+    const options = [], optionImages = [];
+    let correctIndex = null;
+    [...document.querySelectorAll('.option-row')].forEach(row => {
+      const option = row.querySelector('.option-text').value.trim();
+      if (!option) return;
+      const index = options.length;
+      options.push(option);
+      optionImages.push(row.querySelector('.image-input').value.trim());
+      if (row.querySelector('input[type=radio]').checked) correctIndex = index;
+    });
+    if (options.length < 2) return alert('ต้องมีตัวเลือกอย่างน้อย 2 ข้อ');
+    socket.emit('host:question', { type:'mc', text, options, optionImages, correctIndex });
+  };
+
+  $('lockToggleBtn').onclick = () => {
+    if (!currentQuestion) return;
+    socket.emit(currentQuestion.locked ? 'host:unlock' : 'host:lock');
+  };
+  $('endBtn').onclick = () => { if (confirm('จบคำถามปัจจุบัน?')) socket.emit('host:end'); };
+  $('resetBtn').onclick = () => { if (currentQuestion && confirm('ล้างคำตอบข้อนี้ทั้งหมด แล้วเปิดให้ตอบใหม่?')) socket.emit('host:reset_results'); };
+  $('clearEventBtn').onclick = () => {
+    const phrase = prompt('การล้างข้อมูลจะลบคำถามและคำตอบทั้งหมดของกิจกรรมนี้\nพิมพ์คำว่า CLEAR เพื่อยืนยัน');
+    if (phrase === 'CLEAR') socket.emit('host:clear_event');
+  };
+  $('revealBtn').onclick = () => {
+    revealMode = !revealMode;
+    $('revealBtn').textContent = revealMode ? '🙈 ซ่อนเฉลย' : '✅ เฉลย';
+    renderResults(lastResults);
+  };
+  $('exportCsvBtn').onclick = () => downloadExport('csv');
+  $('exportJsonBtn').onclick = () => downloadExport('json');
+
+  async function downloadExport(type) {
+    try {
+      const response = await hostFetch(`/api/export.${type}`);
+      const blob = await response.blob();
+      const disposition = response.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = match?.[1] || `live-poll.${type}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (error) {
+      alert(`Export ไม่สำเร็จ: ${error.message}`);
+    }
+  }
+
+  function updateControls() {
+    const lockButton = $('lockToggleBtn');
+    if (!currentQuestion) {
+      lockButton.classList.add('hidden');
+      $('revealBtn').classList.add('hidden');
+      return;
+    }
+    lockButton.classList.remove('hidden');
+    lockButton.textContent = currentQuestion.locked ? '🔓 เปิดให้ตอบ' : '🔒 ปิดรับคำตอบ';
+    lockButton.className = `btn ${currentQuestion.locked ? 'btn-green' : 'btn-danger'}`;
+  }
+
   function renderResults(results) {
-    const area = document.getElementById('resultsArea');
-    const revealBtn = document.getElementById('revealBtn');
+    const area = $('resultsArea');
+    const revealButton = $('revealBtn');
+    const total = Number(results?.total || 0);
+    $('sideAnswered').textContent = total;
+    $('resultMeta').textContent = currentQuestion ? `ผู้ตอบ ${total} คน • ข้อที่ ${currentQuestion.order || '-'}` : 'ยังไม่มีคำถาม';
 
-    if (!results || !results.type) {
-      area.innerHTML = '<div class="empty-state">ยังไม่มีคำถามที่เปิดอยู่ — สร้างคำถามด้านซ้ายแล้วกด "ส่งคำถาม"</div>';
-      revealBtn.style.display = 'none';
+    if (!currentQuestion || !results || !results.type) {
+      area.innerHTML = '<div class="empty">ยังไม่มีคำถามที่กำลังดำเนินอยู่</div>';
+      revealButton.classList.add('hidden');
       return;
     }
 
-    let html = `<div class="current-q">${escapeHtml(currentQuestion ? currentQuestion.text : '')}</div>`;
-    if (currentQuestion && currentQuestion.locked) {
-      html += '<div style="background:#fef3c7;color:#92400e;padding:6px 10px;border-radius:6px;font-size:13px;margin-bottom:10px;display:inline-block;">🔒 ยังไม่เปิดให้ผู้เข้าร่วมตอบ — กดปุ่ม "เปิดให้ตอบ" ด้านบนเพื่อเริ่มรับคำตอบ</div><br>';
-    }
-    html += `<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">จำนวนผู้ตอบ: ${results.total}</div>`;
+    let html = `<div class="question-title">${escapeHtml(currentQuestion.text)}</div>`;
+    html += currentQuestion.locked
+      ? '<div class="notice locked">🔒 ยังปิดรับคำตอบ</div>'
+      : '<div class="notice open">🟢 เปิดรับคำตอบอยู่</div>';
 
     if (results.type === 'mc') {
-      const hasCorrect = typeof results.correctIndex === 'number' && results.correctIndex >= 0;
-      revealBtn.style.display = hasCorrect ? 'inline-block' : 'none';
-
+      const hasCorrect = Number.isInteger(results.correctIndex) && results.correctIndex >= 0;
+      revealButton.classList.toggle('hidden', !hasCorrect);
       const max = Math.max(1, ...results.counts);
-      results.options.forEach((opt, i) => {
-        const count = results.counts[i] || 0;
-        const pct = results.total ? Math.round((count / results.total) * 100) : 0;
-        const widthPct = Math.round((count / max) * 100);
-        const isCorrect = revealMode && hasCorrect && i === results.correctIndex;
-        const img = (results.optionImages && results.optionImages[i])
-          ? `<img class="opt-thumb" src="${escapeAttr(results.optionImages[i])}" alt="" onerror="this.style.display='none'" />`
-          : '';
-        html += `
-          <div class="bar-row ${isCorrect ? 'correct-row' : ''}" style="${isCorrect ? 'border-radius:8px; padding:6px;' : ''}">
-            <div class="bar-label"><span>${img}${escapeHtml(opt)}${isCorrect ? ' ✅' : ''}</span><span>${count} (${pct}%)</span></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${widthPct}%"></div></div>
-          </div>`;
+      results.options.forEach((option, index) => {
+        const count = Number(results.counts[index] || 0);
+        const percent = total ? Math.round(count * 100 / total) : 0;
+        const width = Math.round(count * 100 / max);
+        const correct = revealMode && hasCorrect && index === results.correctIndex;
+        html += `<div class="bar-row ${correct ? 'correct' : ''}">
+          <div class="bar-label"><span>${imageTag(results.optionImages?.[index])}<span>${escapeHtml(option)}${correct ? ' ✅' : ''}</span></span><strong>${count} (${percent}%)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
+        </div>`;
       });
     } else {
-      revealBtn.style.display = 'none';
-      const words = Object.entries(results.wordCounts).sort((a, b) => b[1] - a[1]).slice(0, 40);
-      const maxCount = words.length ? words[0][1] : 1;
+      revealButton.classList.add('hidden');
+      const words = Object.entries(results.wordCounts || {}).sort((a,b) => b[1]-a[1]).slice(0,50);
+      const maxCount = words[0]?.[1] || 1;
       html += '<div class="cloud">';
-      if (words.length === 0) {
-        html += '<span style="color:var(--muted);font-weight:400;font-size:14px;">ยังไม่มีคำตอบ</span>';
-      }
-      for (const [word, count] of words) {
-        const size = 14 + Math.round((count / maxCount) * 38);
-        html += `<span style="font-size:${size}px">${escapeHtml(word)}</span>`;
-      }
-      html += '</div>';
-
-      html += '<div class="response-list">';
-      if (results.texts.length === 0) {
-        html += '<div style="color:var(--muted);">ยังไม่มีคำตอบ</div>';
-      } else {
-        for (const t of [...results.texts].reverse()) {
-          html += `<div>${escapeHtml(t)}</div>`;
-        }
-      }
+      html += words.length ? words.map(([word,count]) => `<span style="font-size:${15 + Math.round(count/maxCount*38)}px">${escapeHtml(word)}</span>`).join('') : '<span class="muted">ยังไม่มีคำตอบ</span>';
+      html += '</div><div class="response-list">';
+      if (results.hiddenTextCount) html += `<div class="response-item muted">แสดง 100 คำตอบล่าสุด • อีก ${results.hiddenTextCount} คำตอบอยู่ในไฟล์ Export</div>`;
+      html += (results.texts || []).slice().reverse().map(text => `<div class="response-item">${escapeHtml(text)}</div>`).join('');
       html += '</div>';
     }
-
     area.innerHTML = html;
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  const savedKey = sessionStorage.getItem('livepoll_host_key');
+  if (savedKey) {
+    hostKey = savedKey;
+    $('hostKeyInput').value = savedKey;
+    socket.connect();
+  } else {
+    showGate();
   }
+})();
 </script>
 </body>
 </html>
